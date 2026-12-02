@@ -1,0 +1,1015 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Orchard Money Challenge</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Young+Serif&family=Figtree:wght@400;500;600;700;800&family=IBM+Plex+Mono:wght@500;600&display=swap">
+<style>
+/* VOICE: warm, encouraging, never judging; a real game for young women.
+   IDEA: a bank passbook and debit card living inside an orchard.
+   PICTURE: the savings tree that grows fruit as she saves and earns interest.
+   COLOUR and TYPE: orchard green, harvest orange, apple red, gold; Young Serif titles, Figtree body, Plex Mono money.
+   LAYOUT: one guided column under a sticky passbook that always shows Savings, Checking and the week. */
+:root {
+  --ground: #eef1e8; --paper: #fbfcf8; --ink: #1d2a21; --muted: #56645a; --line: #cfd8cc;
+  --forest: #1f5f3b; --forest-ink: #ffffff; --harvest: #b3561a; --harvest-soft: #fbe9da;
+  --gold: #a07a1e; --gold-soft: #f6edd2; --apple: #b8322a; --apple-soft: #f8e1df; --bark: #6b4a32;
+  --leaf-soft: #e1ecdf; --danger: #a12626; --stub: #fffdf6; --left: #7d9886;
+  --display: "Young Serif", Georgia, "Times New Roman", serif;
+  --body: "Figtree", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --mono: "IBM Plex Mono", ui-monospace, Menlo, Consolas, monospace;
+  color-scheme: light;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --ground: #131a15; --paper: #1b241e; --ink: #e9efe7; --muted: #a8b5ab; --line: #33423a;
+    --forest: #6bbd8a; --forest-ink: #0d1a12; --harvest: #ef9d5c; --harvest-soft: #3a2a1d;
+    --gold: #dcbc5e; --gold-soft: #3a331c; --apple: #ee6e64; --apple-soft: #3d2120; --bark: #cfac8b;
+    --leaf-soft: #22322a; --danger: #ff8a80; --stub: #202a23; --left: #6f8a78;
+    color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --ground: #131a15; --paper: #1b241e; --ink: #e9efe7; --muted: #a8b5ab; --line: #33423a;
+  --forest: #6bbd8a; --forest-ink: #0d1a12; --harvest: #ef9d5c; --harvest-soft: #3a2a1d;
+  --gold: #dcbc5e; --gold-soft: #3a331c; --apple: #ee6e64; --apple-soft: #3d2120; --bark: #cfac8b;
+  --leaf-soft: #22322a; --danger: #ff8a80; --stub: #202a23; --left: #6f8a78;
+  color-scheme: dark;
+}
+* { box-sizing: border-box; min-width: 0; }
+html { scroll-padding-top: 110px; }
+body { margin: 0; background: var(--ground); color: var(--ink); font: 16px/1.6 var(--body); padding: 0 16px; padding-block: max(16px, env(safe-area-inset-top)) 48px; overflow-x: clip; }
+button, input, select, textarea { font: inherit; color: inherit; }
+:focus-visible { outline: 3px solid var(--harvest); outline-offset: 2px; }
+.sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+.shell { max-width: 880px; margin: 0 auto; display: grid; gap: 14px; }
+
+.brand { display: flex; gap: 14px; align-items: center; }
+.brand svg { flex: none; }
+.kicker { font-size: .85rem; font-weight: 700; color: var(--bark); }
+.brand h1 { font-family: var(--display); font-weight: 400; font-size: clamp(1.45rem, 3.8vw, 1.9rem); line-height: 1.1; margin: 2px 0; text-wrap: balance; }
+.brand p { margin: 0; color: var(--muted); font-size: .95rem; }
+
+.passbook { position: sticky; top: env(safe-area-inset-top, 0px); z-index: 5; display: grid; grid-template-columns: 1fr 1fr auto; background: var(--paper); border: 1px solid var(--line); border-radius: 14px; box-shadow: 0 6px 18px -12px rgba(0,0,0,.35); }
+.passbook[hidden] { display: none !important; }
+.acct { padding: 10px 14px; position: relative; }
+.acct + .acct { border-left: 1px dashed var(--line); }
+.acct .lbl { font-size: .78rem; font-weight: 700; color: var(--muted); }
+.acct strong { display: block; font-family: var(--mono); font-weight: 600; font-size: clamp(1.05rem, 3.4vw, 1.4rem); font-variant-numeric: tabular-nums; white-space: nowrap; }
+.acct.save strong { color: var(--forest); }
+.acct .sub { font-size: .75rem; color: var(--muted); display: block; }
+.acct.wk { text-align: center; min-width: 78px; }
+.acct.wk strong { font-family: var(--display); font-weight: 400; color: var(--harvest); }
+.delta { position: absolute; right: 10px; bottom: 8px; font-family: var(--mono); font-size: .8rem; font-weight: 600; padding: 1px 8px; border-radius: 999px; opacity: 0; pointer-events: none; }
+.delta.up { background: var(--leaf-soft); color: var(--forest); }
+.delta.down { background: var(--harvest-soft); color: var(--harvest); }
+.delta.show { animation: pop 1.8s ease forwards; }
+@keyframes pop { 0% { opacity: 0; transform: translateY(6px); } 12% { opacity: 1; transform: none; } 75% { opacity: 1; } 100% { opacity: 0; transform: translateY(-6px); } }
+
+.path { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; list-style: none; margin: 0; padding: 0; }
+.path[hidden] { display: none !important; }
+.path li { display: flex; align-items: center; justify-content: center; gap: 6px; font-size: .86rem; font-weight: 600; color: var(--muted); padding: 7px 8px; border-radius: 10px; border: 1px solid var(--line); background: var(--paper); }
+.path li.done { color: var(--forest); }
+.path li.now { border: 2px solid var(--harvest); color: var(--ink); }
+
+main { background: var(--paper); border: 1px solid var(--line); border-radius: 18px; padding: clamp(20px, 4vw, 34px); }
+main:focus { outline: none; }
+h2 { font-family: var(--display); font-weight: 400; font-size: clamp(1.55rem, 3.8vw, 2.1rem); line-height: 1.12; margin: 0 0 10px; text-wrap: balance; }
+h3 { font-size: 1.06rem; margin: 0; line-height: 1.3; text-wrap: balance; }
+p { margin: 0 0 12px; max-width: 65ch; }
+.lead { font-size: 1.1rem; }
+.muted { color: var(--muted); }
+.step { font-size: .88rem; font-weight: 700; color: var(--harvest); margin-bottom: 4px; }
+.big-line { font-family: var(--display); font-size: clamp(1.2rem, 3vw, 1.45rem); line-height: 1.3; color: var(--forest); margin: 6px 0 14px; max-width: 40ch; text-wrap: balance; }
+.small { font-size: .88rem; }
+
+.btn { display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 44px; border: 2px solid var(--forest); background: var(--forest); color: var(--forest-ink); border-radius: 12px; padding: 10px 20px; font-weight: 700; cursor: pointer; text-decoration: none; line-height: 1.2; transition: transform .12s ease, filter .12s ease; }
+.btn:hover { filter: brightness(1.08); }
+.btn:active { transform: translateY(1px) scale(.99); }
+.btn.big { padding: 14px 26px; font-size: 1.06rem; }
+.btn.ghost { background: transparent; color: var(--forest); }
+.btn.danger { background: transparent; border-color: var(--danger); color: var(--danger); }
+.btn.harvest { background: var(--harvest); border-color: var(--harvest); color: #fff; }
+.btn.sm { padding: 8px 14px; font-size: .94rem; }
+.row { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; margin-top: 18px; }
+
+label.f, legend { display: block; font-weight: 700; margin: 14px 0 6px; padding: 0; }
+input[type="text"], input[type="number"], select, textarea { width: 100%; min-height: 44px; padding: 10px 12px; font-size: 16px; border: 1px solid var(--line); border-radius: 10px; background: var(--ground); }
+textarea { min-height: 96px; resize: vertical; }
+fieldset { border: 0; padding: 0; margin: 0; }
+.msg { margin: 8px 0 0; font-weight: 700; font-size: .93rem; }
+.msg:empty { display: none; }
+.msg.error { color: var(--danger); }
+.msg.ok { color: var(--forest); }
+
+.tiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 8px; margin-top: 6px; }
+.tiles.one { grid-template-columns: 1fr; }
+.tile { position: relative; display: block; }
+.tile input { position: absolute; opacity: 0; inset: 0; width: 100%; height: 100%; margin: 0; cursor: pointer; }
+.tile > span { display: flex; justify-content: space-between; align-items: center; gap: 8px; min-height: 44px; padding: 9px 12px; border: 2px solid var(--line); border-radius: 10px; font-weight: 600; background: var(--paper); }
+.tile > span b { font-family: var(--mono); font-weight: 600; white-space: nowrap; }
+.tile > span::after { content: ""; width: 16px; height: 16px; border-radius: 50%; border: 2px solid var(--line); flex: none; order: -1; }
+.tile input:checked + span { border-color: var(--forest); background: var(--leaf-soft); }
+.tile input:checked + span::after { border-color: var(--forest); background: radial-gradient(circle, var(--forest) 45%, transparent 50%); }
+.tile input:focus-visible + span { outline: 3px solid var(--harvest); outline-offset: 2px; }
+.tile.skip > span { font-weight: 500; color: var(--muted); }
+.tile .lab { flex: 1; }
+
+.letter { background: var(--ground); border-radius: 4px 16px 16px 4px; border-left: 4px solid var(--harvest); padding: 22px 24px; margin: 18px 0; font-family: var(--display); font-size: 1.05rem; line-height: 1.7; }
+.gift { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; flex-wrap: wrap; padding: 14px 18px; border-radius: 12px; background: var(--harvest-soft); font-weight: 800; }
+.gift .amt { font-family: var(--mono); font-size: 1.5rem; color: var(--harvest); }
+
+.ledger { border-top: 1px solid var(--line); margin: 14px 0; }
+.line { display: flex; justify-content: space-between; gap: 16px; padding: 9px 0; border-bottom: 1px solid var(--line); }
+.line strong { font-family: var(--mono); font-weight: 600; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.line.plus strong { color: var(--forest); }
+.line.minus strong { color: var(--harvest); }
+.line.total { border-bottom: 0; border-top: 2px solid var(--ink); font-weight: 800; }
+.line.total strong { color: var(--harvest); font-size: 1.18rem; }
+.note { background: var(--leaf-soft); border-radius: 12px; padding: 12px 16px; margin: 12px 0; }
+.note p:last-child { margin-bottom: 0; }
+.note.gold { background: var(--gold-soft); }
+.note.warm { background: var(--harvest-soft); }
+
+.stub { background: var(--stub); border: 1px solid var(--line); border-radius: 6px; padding: 16px 18px; margin: 12px 0 16px; font-family: var(--mono); font-size: .88rem; max-width: 520px; }
+.stub .hd { display: flex; justify-content: space-between; gap: 10px; flex-wrap: wrap; font-family: var(--body); font-weight: 800; font-size: .8rem; color: var(--muted); border-bottom: 1px dashed var(--line); padding-bottom: 8px; margin-bottom: 8px; }
+.stub .r { display: flex; justify-content: space-between; gap: 12px; padding: 3px 0; }
+.stub .r.tot { border-top: 1px dashed var(--line); margin-top: 6px; padding-top: 8px; font-weight: 600; font-size: 1rem; }
+.stub .fine { font-family: var(--body); font-size: .8rem; color: var(--muted); margin-top: 8px; }
+
+.stage { border: 1px solid var(--line); border-radius: 14px; padding: 16px 18px; margin-top: 12px; }
+.stage.locked { opacity: .55; }
+.stage h3 { display: flex; align-items: center; gap: 10px; }
+.stage .num { width: 28px; height: 28px; border-radius: 50%; display: inline-grid; place-items: center; background: var(--ground); font-size: .85rem; font-weight: 800; flex: none; }
+.stage.done .num { background: var(--forest); color: var(--forest-ink); }
+.stage > * + * { margin-top: 10px; }
+.split { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.split div { background: var(--ground); border-radius: 10px; padding: 10px 14px; }
+.split span { font-size: .8rem; font-weight: 700; color: var(--muted); }
+.split strong { display: block; font-family: var(--mono); font-size: 1.25rem; white-space: nowrap; }
+
+.orchard { display: grid; grid-template-columns: minmax(0, 210px) 1fr; gap: 18px; align-items: center; margin: 12px 0; }
+.orchard svg { width: 100%; height: auto; max-width: 210px; }
+.fruit-key { display: grid; gap: 4px; font-size: .9rem; color: var(--muted); }
+.fruit-key i { display: inline-block; width: 12px; height: 12px; border-radius: 50%; margin-right: 8px; vertical-align: middle; }
+.fruit { transform-box: fill-box; transform-origin: center; }
+.fruit.new { animation: grow .6s cubic-bezier(.2,1.6,.4,1) both; }
+@keyframes grow { from { transform: scale(0); } to { transform: scale(1); } }
+
+.debit { position: relative; width: 340px; max-width: 100%; aspect-ratio: 1.586; border-radius: 16px; padding: 18px 20px; margin: 16px 0; color: #f4f7f1; background: linear-gradient(135deg, #1f5f3b 0%, #164a2d 60%, #6b4a32 130%); display: flex; flex-direction: column; justify-content: space-between; overflow: hidden; box-shadow: 0 14px 30px -18px rgba(0,0,0,.6); }
+.debit::after { content: ""; position: absolute; right: -40px; top: -40px; width: 150px; height: 150px; border-radius: 50%; background: rgba(200,100,28,.4); }
+.debit.reveal { animation: deal .7s cubic-bezier(.2,1.2,.4,1) both; }
+@keyframes deal { from { transform: translateY(30px) rotate(-8deg); opacity: 0; } to { transform: none; opacity: 1; } }
+.debit .top { display: flex; justify-content: space-between; align-items: center; position: relative; z-index: 1; font-size: .78rem; font-weight: 800; letter-spacing: .08em; }
+.debit .chip { width: 38px; height: 28px; border-radius: 6px; background: linear-gradient(135deg, #e8c77a, #b8902b); }
+.debit .num { font-family: var(--mono); letter-spacing: .12em; font-size: 1rem; }
+.debit .holder { font-family: var(--mono); font-size: 1.05rem; letter-spacing: .05em; text-transform: uppercase; }
+.debit .fine { font-size: .78rem; opacity: .9; }
+.cardstrip { display: flex; flex-wrap: wrap; gap: 6px 16px; align-items: center; justify-content: space-between; background: linear-gradient(135deg, #1f5f3b, #164a2d); color: #f4f7f1; border-radius: 12px; padding: 10px 16px; margin: 12px 0; }
+.cardstrip b { font-family: var(--mono); font-size: 1.1rem; white-space: nowrap; }
+.cardstrip span { font-size: .86rem; font-weight: 700; }
+
+.mantra { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin: 14px 0; }
+.mantra b { font-family: var(--display); font-weight: 400; font-size: 1.05rem; padding: 4px 12px; border-radius: 999px; }
+.mantra b:nth-child(1) { background: var(--harvest-soft); color: var(--harvest); }
+.mantra b:nth-child(2) { background: var(--leaf-soft); color: var(--forest); }
+.mantra b:nth-child(3) { background: var(--gold-soft); color: var(--bark); }
+.mantra span { color: var(--muted); font-size: .94rem; }
+
+.choices { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 12px; margin-top: 8px; }
+.choice { border: 1px solid var(--line); border-radius: 14px; padding: 16px; display: flex; flex-direction: column; gap: 8px; background: var(--paper); }
+.choice.surprise { border: 2px solid var(--apple); }
+.tag { align-self: flex-start; font-size: .78rem; font-weight: 800; padding: 3px 10px; border-radius: 999px; }
+.tag.need { background: var(--leaf-soft); color: var(--forest); }
+.tag.want { background: var(--harvest-soft); color: var(--harvest); }
+.tag.act { background: var(--gold-soft); color: var(--bark); }
+.tag.surp { background: var(--apple-soft); color: var(--apple); }
+.tag.info { background: var(--ground); color: var(--muted); }
+.nwask { border-top: 1px dashed var(--line); padding-top: 10px; margin-top: 2px; }
+.nwask p { margin: 0 0 8px; }
+.sortnote { margin: 2px 0; padding: 10px 12px; font-size: .93rem; }
+.choice p { margin: 0; font-size: .96rem; }
+.cost { font-family: var(--mono); font-weight: 600; white-space: nowrap; }
+.choice.done { background: var(--ground); border-style: dashed; }
+.choice .btn { align-self: flex-start; margin-top: 4px; }
+.preview { font-size: .92rem; border-radius: 8px; padding: 8px 10px; background: var(--ground); }
+.preview:empty { display: none; }
+.preview.no { background: var(--harvest-soft); color: var(--harvest); font-weight: 700; }
+.alt:empty { display: none; }
+.alt { border-radius: 10px; padding: 10px 12px; background: var(--apple-soft); display: grid; gap: 8px; }
+.receipt { font-family: var(--mono); font-size: .86rem; border-top: 1px dashed var(--line); padding-top: 8px; display: grid; gap: 2px; }
+.receipt .r { display: flex; justify-content: space-between; gap: 10px; }
+.opt { display: flex; justify-content: space-between; gap: 10px; flex-wrap: wrap; align-items: center; }
+
+.bar { display: flex; height: 26px; border-radius: 6px; overflow: hidden; margin: 10px 0 8px; background: var(--ground); }
+.bar span { display: block; height: 100%; }
+.legend { display: flex; flex-wrap: wrap; gap: 6px 16px; font-size: .88rem; color: var(--muted); }
+.legend i { display: inline-block; width: 11px; height: 11px; border-radius: 2px; margin-right: 6px; vertical-align: middle; }
+details { margin-top: 14px; }
+summary { cursor: pointer; font-weight: 700; color: var(--forest); min-height: 44px; display: flex; align-items: center; }
+.scroll { overflow-x: auto; margin-top: 6px; }
+table { width: 100%; border-collapse: collapse; font-size: .9rem; }
+th, td { text-align: left; padding: 8px 10px; border-bottom: 1px solid var(--line); vertical-align: top; }
+th { font-size: .8rem; color: var(--muted); }
+td.num { font-family: var(--mono); font-variant-numeric: tabular-nums; white-space: nowrap; text-align: right; }
+
+.chips { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
+.chip-btn { border: 1px solid var(--line); background: var(--ground); border-radius: 999px; padding: 8px 14px; min-height: 40px; font-size: .9rem; cursor: pointer; }
+.chip-btn:hover { border-color: var(--forest); }
+
+.truths { list-style: none; padding: 0; margin: 10px 0 0; display: grid; gap: 8px; }
+.truths li { font-family: var(--display); font-size: 1.1rem; padding-left: 26px; position: relative; }
+.truths li::before { content: ""; position: absolute; left: 0; top: .45em; width: 12px; height: 12px; border-radius: 50% 50% 50% 0; background: var(--harvest); transform: rotate(-45deg); }
+.truths li.star { color: var(--forest); font-size: 1.2rem; }
+
+.footer { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; justify-content: space-between; font-size: .9rem; color: var(--muted); }
+.confirm { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+#leaves { position: fixed; inset: 0; pointer-events: none; z-index: 20; width: 100%; height: 100%; }
+
+@media (max-width: 600px) {
+  .passbook { grid-template-columns: 1fr 1fr; }
+  .acct.wk { grid-column: 1 / -1; border-left: 0; border-top: 1px dashed var(--line); padding: 4px; display: flex; justify-content: center; gap: 8px; align-items: baseline; }
+  .acct.wk strong { font-size: 1rem; }
+  .acct .sub { display: none; }
+  .line { flex-direction: column; gap: 0; }
+  .orchard { grid-template-columns: 1fr; justify-items: center; }
+  .path li { font-size: .78rem; padding: 6px 4px; }
+}
+@media (prefers-reduced-motion: no-preference) {
+  main > * { animation: rise .35s ease both; }
+  @keyframes rise { from { transform: translateY(6px); opacity: .6; } to { transform: none; opacity: 1; } }
+}
+@media (prefers-reduced-motion: reduce) {
+  .delta.show, .fruit.new, .debit.reveal { animation: none; opacity: 1; }
+}
+</style>
+</head>
+<body>
+<div class="shell">
+  <header class="brand">
+    <svg width="56" height="56" viewBox="0 0 54 54" aria-hidden="true">
+      <circle cx="27" cy="27" r="26" fill="var(--leaf-soft)"/>
+      <path d="M27 44 V22" stroke="var(--bark)" stroke-width="3" stroke-linecap="round" fill="none"/>
+      <path d="M27 30 C20 28 16 22 17 15 C24 16 28 22 27 30Z" fill="var(--forest)"/>
+      <path d="M27 26 C33 24 37 18 36 11 C30 12 26 18 27 26Z" fill="var(--forest)" opacity=".8"/>
+      <circle cx="35" cy="33" r="6" fill="var(--apple)"/>
+      <path d="M35 27 q2 -3 4 -3" stroke="var(--bark)" stroke-width="1.6" fill="none" stroke-linecap="round"/>
+    </svg>
+    <div>
+      <div class="kicker" id="kicker">Thrive · Money Matters</div>
+      <h1 id="gameTitle">The Orchard Money Challenge</h1>
+      <p id="tagline">Your Money. Your Choices. Your Future.</p>
+    </div>
+  </header>
+
+  <div class="passbook" id="balancePanel" aria-label="Your accounts" hidden>
+    <div class="acct save"><span class="lbl">Savings Account</span><strong id="balSavings" aria-live="polite">$0.00</strong><span class="sub" id="balSavingsSub"></span><span class="delta" id="dSavings" aria-hidden="true"></span></div>
+    <div class="acct"><span class="lbl">Checking Account</span><strong id="balChecking" aria-live="polite">$0.00</strong><span class="sub">Your debit card spends from here</span><span class="delta" id="dChecking" aria-hidden="true"></span></div>
+    <div class="acct wk"><span class="lbl">Week</span><strong id="balWeek">1 of 4</strong></div>
+  </div>
+
+  <ol class="path" id="weekPath" aria-label="Four-week progress" hidden></ol>
+
+  <main id="app" tabindex="-1"></main>
+
+  <div class="footer" id="footer"></div>
+</div>
+<canvas id="leaves" aria-hidden="true"></canvas>
+
+<script>
+{
+/* =====================================================================
+   GAME CONTENT AND SETTINGS
+   Everything Kayla may need to update lives in CONFIG.
+   Prices are example game prices, not real store prices.
+   ===================================================================== */
+const CONFIG = {
+  gameTitle: 'The Orchard Money Challenge',
+  tagline: 'Your Money. Your Choices. Your Future.',
+  book: 'The Orchard: Where Dreams Take Root and Possibilities Grow',
+  chapter: 'Chapter Four — Thrive: Money Matters — Growing What You Have',
+  author: 'Carolyn Marshall Covington',
+
+  // Purchase links shown at the end. Replace with the final links when they are supplied.
+  links: [
+    { label: "Buy on Carolyn Marshall Covington's website", url: 'https://theorchardjourney.com' },
+    { label: 'Buy on Amazon', url: 'https://www.amazon.com/s?k=The+Orchard+Where+Dreams+Take+Root+and+Possibilities+Grow+Carolyn+Marshall+Covington' }
+  ],
+
+  gift: 500,
+  hoursPerWeek: 10,
+  hourlyPay: 10,
+  payYourselfFirstPercent: 10,
+
+  // Simulated learning interest rate, applied to savings once per week after the pay-yourself-first transfer.
+  // 0.01 = 1% per week. This is a game rate so the growth is easy to see, not a real bank rate.
+  weeklyInterestRate: 0.01,
+  interestNote: 'Game learning rate: 1% of your savings each week, so you can see the growth. Real savings accounts pay much less.',
+
+  // Surprises may be covered from savings when checking is short. Set false to require checking only.
+  allowSavingsForSurprises: true,
+
+  storageKey: 'orchardMoneyChallenge_v3',
+
+  // Each week lists its decisions. kind: need | want | activity | wardrobe | surprise | info.
+  // kind sets the report category and whether SKIP is offered. Cards do not show it: the player sorts each item herself.
+  // nw: the answer most people would give ('need', 'want' or 'either'). Defaults from kind if left out.
+  // why: the short explanation shown after she sorts the item.
+  // pet: true items appear only when the player chose a pet. options: [label, price].
+  weeks: [
+    { intro: 'Your first week of spending. For each thing that comes up, decide first: is it a need or a want?',
+      items: [
+        { id: 'w1_feminine', why: 'Personal-care products keep you healthy and ready for school. Which product you pick is your choice.', kind: 'need', title: 'Feminine Care', text: 'Your period is due this week. Pick the product that works for you.', options: [['Store-brand pads', 5], ['Name-brand pads', 9], ['Tampons', 8]] },
+        { id: 'w1_school', why: 'You need supplies to do your schoolwork. A name-brand bundle is the want part of a need.', kind: 'need', title: 'School Supplies', text: 'Your teacher posted a supply list. Pick what you will buy.', options: [['Pens and one notebook', 6], ['Pens, notebook, and folders', 11], ['Name-brand supply bundle', 18]] },
+        { id: 'w1_pet', why: 'Your pet depends on you to eat. Choosing a premium brand is where wanting comes in.', kind: 'need', pet: true, title: 'Pet Food', text: 'Having something you love can also come with a financial responsibility.', options: [['Store-brand pet food', 10], ['Name-brand pet food', 15], ['Premium pet food', 22]] },
+        { id: 'w1_selfcare', why: 'Hair, nails and lashes can feel great, and that is okay. They are wants: nice to have, but you would be fine without them this week.', kind: 'want', title: 'Self-Care Extra', text: 'You may choose one self-care extra this week, or keep your money.', options: [['Hair', 20], ['Nails', 15], ['Lashes', 10]] },
+        { id: 'w1_activity', why: 'Fun with friends matters. You could skip it and still be okay, which makes it a want.', kind: 'activity', title: 'Activity / Entertainment', text: 'Your friends are making weekend plans.', options: [['Movies', 10], ['School activity', 8], ['Outing with friends', 12]] }
+      ] },
+    { intro: 'A different week brings different expenses. You get a chance to add one item to your wardrobe, and something unexpected happens.',
+      items: [
+        { id: 'w2_pet', why: 'Your pet depends on you to eat. Choosing a premium brand is where wanting comes in.', kind: 'need', pet: true, title: 'Pet Food', text: 'Your pet still needs to eat every week.', options: [['Store-brand pet food', 10], ['Name-brand pet food', 15], ['Premium pet food', 22]] },
+        { id: 'w2_surprise', why: 'You need a calculator for your test. The basic one does the job; getting the same model you had is a want inside a need.', kind: 'surprise', title: 'Lost Calculator', text: 'You left your calculator on the bus, and you have a math test on Friday.', options: [['Basic calculator', 8], ['Same model you had', 16]] },
+        { id: 'w2_wardrobe', nw: 'either', why: 'A new piece of clothing can be a need if you have nothing to wear to school, or a want if it is an extra. Only you know which one it is.', kind: 'wardrobe', title: 'Wardrobe: Bargain Shopping', items: ['blouse', 'pair of pants', 'skirt', 'pair of shoes', 'jacket'], maxPrice: 300 },
+        { id: 'w2_activity', why: 'Fun with friends matters. You could skip it and still be okay, which makes it a want.', kind: 'activity', title: 'Activity / Entertainment', text: 'Want to do something fun this week?', options: [['Movies', 10], ['School activity', 8], ['Outing with friends', 12]] },
+        { id: 'w2_info', kind: 'info', title: 'No feminine-care or school purchases', text: 'You bought these in Week 1. Needs do not show up every single week.' }
+      ] },
+    { intro: 'No feminine-care or school-supply purchases this week. Prices on your extras changed a little, and plans fell through.',
+      items: [
+        { id: 'w3_pet', why: 'Your pet depends on you to eat. Choosing a premium brand is where wanting comes in.', kind: 'need', pet: true, title: 'Pet Food', text: 'A responsibility that comes every week.', options: [['Store-brand pet food', 10], ['Name-brand pet food', 15], ['Premium pet food', 22]] },
+        { id: 'w3_surprise', why: 'You have to get home safely, so this is a need. How you get there is your choice.', kind: 'surprise', title: 'Your Ride Fell Through', text: 'Your ride home from practice canceled at the last minute. You still need to get home.', options: [['City bus fare', 3], ['Rideshare', 14]] },
+        { id: 'w3_selfcare', why: 'Hair, nails and lashes can feel great, and that is okay. They are wants: nice to have, but you would be fine without them this week.', kind: 'want', title: 'Self-Care Extra', text: 'Prices changed this week. Hair costs more; nails cost less.', options: [['Hair', 25], ['Nails', 12], ['Lashes', 10]] },
+        { id: 'w3_activity', why: 'Fun with friends matters. You could skip it and still be okay, which makes it a want.', kind: 'activity', title: 'Activity / Entertainment', text: 'Different week, different plans.', options: [['Movies', 10], ['School game', 6], ['Skating with friends', 14]] },
+        { id: 'w3_info', kind: 'info', title: 'No feminine-care or school purchases', text: 'You do not need these this week, so less comes out of checking.' }
+      ] },
+    { intro: 'Last week of the month. Time to restock your personal-care items.',
+      items: [
+        { id: 'w4_feminine', why: 'Personal-care products keep you healthy and ready for school. Which product you pick is your choice.', kind: 'need', title: 'Feminine Care Restock', text: 'You bought these in Week 1 and skipped Weeks 2 and 3. Now it is time to restock.', options: [['Store-brand pads', 5], ['Name-brand pads', 9], ['Tampons', 8]] },
+        { id: 'w4_deodorant', why: 'Basic hygiene is a need. The brand you pick is up to you.', kind: 'need', title: 'Deodorant', text: 'You are almost out. Pick one.', options: [['Store-brand', 4], ['Name-brand', 7], ['Natural brand', 10]] },
+        { id: 'w4_pet', why: 'Your pet depends on you to eat. Choosing a premium brand is where wanting comes in.', kind: 'need', pet: true, title: 'Pet Food', text: 'Your pet still needs care at the end of the month.', options: [['Store-brand pet food', 10], ['Name-brand pet food', 15], ['Premium pet food', 22]] },
+        { id: 'w4_selfcare', why: 'Hair, nails and lashes can feel great, and that is okay. They are wants: nice to have, but you would be fine without them this week.', kind: 'want', title: 'Self-Care Extra', text: 'One more chance for a self-care extra this month.', options: [['Hair', 20], ['Nails', 15], ['Lashes', 10]] },
+        { id: 'w4_activity', why: 'Fun with friends matters. You could skip it and still be okay, which makes it a want.', kind: 'activity', title: 'Activity / Entertainment', text: 'The month is almost over.', options: [['Movies', 10], ['School dance', 12], ["Game night at a friend's", 5]] }
+      ] }
+  ],
+
+  goalIdeas: ['College expenses', 'A computer', 'Equipment for a future career', 'A car', 'Starting a business', 'Trade school', 'An emergency fund'],
+  proudOptions: ['Paying myself first', 'Skipping something I wanted', 'Comparing prices', 'Handling a surprise expense', 'Treating myself and still saving', 'Taking care of my needs first'],
+  surpriseOptions: ['My money earned money', 'How fast small purchases add up', 'How much everyday needs cost', 'How much comparing prices can save', 'Unspent money carried forward'],
+  lessons: ['Money gives you choices.', 'Saving creates options for your future.', 'Pay yourself first.', 'Your money can make money.', 'Compare before you spend.', 'A budget is a plan for your money—not a punishment.'],
+  bigLesson: 'I want it. I need it. I can afford it. Those are three different things.'
+};
+
+/* ===================================================================== */
+const PAY = CONFIG.hoursPerWeek * CONFIG.hourlyPay;
+const SAVE = Math.round(PAY * CONFIG.payYourselfFirstPercent) / 100;
+const CAT = { need: 'needs', want: 'wants', wardrobe: 'wants', activity: 'activities', surprise: 'unexpected' };
+const NW_DEFAULT = { need: 'need', surprise: 'need', want: 'want', activity: 'want', wardrobe: 'either' };
+const nwOf = it => it.nw || NW_DEFAULT[it.kind];
+const aOr = v => v === 'need' ? 'a need' : 'a want';
+const ITEM = {};
+CONFIG.weeks.forEach((w, i) => w.items.forEach(it => { ITEM[it.id] = Object.assign({ week: i + 1 }, it); }));
+
+const DEFAULT_STATE = {
+  playerName: '', hasPet: null, screen: 'welcome', currentWeek: 1,
+  checking: 0, savings: 0, totalEarned: 0, totalSavedFromPay: 0, totalInterest: 0, fromSavings: 0,
+  spent: { needs: 0, wants: 0, activities: 0, unexpected: 0 },
+  payStage: {}, carry: {}, interestLog: {}, actions: {}, sorted: {}, transactions: [],
+  wardrobe: { item: '', first: '', better: '', stage: 0 },
+  reflection: { proud: '', surprise: '', differently: '' },
+  savingsGoal: { goal: '', cost: '', perPaycheck: '', why: '' }
+};
+let state, confirmingReset = false, shown = { savings: null, checking: null }, freshFruit = 0;
+
+const clone = o => JSON.parse(JSON.stringify(o));
+function loadState() {
+  try { const s = localStorage.getItem(CONFIG.storageKey); return s ? Object.assign(clone(DEFAULT_STATE), JSON.parse(s)) : clone(DEFAULT_STATE); }
+  catch (e) { return clone(DEFAULT_STATE); }
+}
+function saveState() { try { localStorage.setItem(CONFIG.storageKey, JSON.stringify(state)); } catch (e) {} }
+const round2 = v => Math.round((Number(v) + Number.EPSILON) * 100) / 100;
+const money = v => Number(v).toLocaleString('en-US', { style: 'currency', currency: 'USD', minimumFractionDigits: 2 });
+const esc = v => String(v ?? '').replaceAll('&', '&amp;').replaceAll('<', '&lt;').replaceAll('>', '&gt;').replaceAll('"', '&quot;').replaceAll("'", '&#039;');
+const reduced = () => window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+const weekItems = w => CONFIG.weeks[w - 1].items.filter(it => !it.pet || state.hasPet);
+const requiredKeys = w => weekItems(w).filter(it => it.kind !== 'info').map(it => it.id);
+
+function tx(label, amount, category, week, account) { state.transactions.push({ label, amount: round2(amount), category, week, account }); }
+function go(screen) { state.screen = screen; saveState(); render(); }
+function setMsg(id, text, isError) { const el = document.getElementById(id); if (!el) return; el.textContent = text; el.className = 'msg ' + (isError ? 'error' : 'ok'); }
+
+/* ---------- start ---------- */
+function setPet(v) { state.hasPet = v; saveState(); }
+function submitWelcome() {
+  const input = document.getElementById('playerName');
+  const name = input.value.trim();
+  if (!name) { setMsg('welcomeError', 'Please enter your first name.', true); input.focus(); return; }
+  if (state.hasPet === null) { setMsg('welcomeError', 'Choose whether your story includes a pet.', true); return; }
+  state.playerName = name.slice(0, 40);
+  go('letter');
+}
+function begin() {
+  if (!state.transactions.some(t => t.category === 'gift')) { state.savings = CONFIG.gift; tx("Auntie's gift", CONFIG.gift, 'gift', 0, 'savings'); }
+  freshFruit = 5; go('account');
+}
+
+/* ---------- payday ---------- */
+const stageOf = w => state.payStage[w] || 0;
+function deposit() {
+  const w = state.currentWeek; if (stageOf(w) !== 0) return;
+  state.carry[w] = state.checking;
+  state.checking = round2(state.checking + PAY); state.totalEarned = round2(state.totalEarned + PAY);
+  tx('Weekly direct deposit', PAY, 'income', w, 'checking');
+  state.payStage[w] = 1; saveState(); render(true);
+}
+function payYourself() {
+  const w = state.currentWeek; if (stageOf(w) !== 1) return;
+  state.checking = round2(state.checking - SAVE); state.savings = round2(state.savings + SAVE);
+  state.totalSavedFromPay = round2(state.totalSavedFromPay + SAVE);
+  tx('Pay yourself first (transfer)', SAVE, 'savings-transfer', w, 'checking → savings');
+  state.payStage[w] = 2; freshFruit = 1; saveState(); render(true);
+}
+function addInterest() {
+  const w = state.currentWeek; if (stageOf(w) !== 2) return;
+  const before = state.savings, interest = round2(before * CONFIG.weeklyInterestRate), g = goldCount();
+  state.savings = round2(before + interest); state.totalInterest = round2(state.totalInterest + interest);
+  state.interestLog[w] = { before, interest, after: state.savings };
+  tx('Interest earned (game rate)', interest, 'interest', w, 'savings');
+  state.payStage[w] = 3; freshFruit = Math.max(0, goldCount() - g); saveState(); render(true);
+}
+function afterPayday() { go(state.currentWeek === 1 ? 'card' : 'week'); }
+
+/* ---------- spending ---------- */
+const isDone = k => Boolean(state.actions[k]);
+function charge(key, label, amount, account) {
+  const it = ITEM[key], cat = CAT[it.kind];
+  amount = round2(amount);
+  if (account === 'savings') { state.savings = round2(state.savings - amount); state.fromSavings = round2(state.fromSavings + amount); }
+  else state.checking = round2(state.checking - amount);
+  state.spent[cat] = round2(state.spent[cat] + amount);
+  tx(label, -amount, cat, it.week, account);
+  state.actions[key] = { choice: label, spent: amount, account, after: account === 'savings' ? state.savings : state.checking };
+}
+function selected(key) { return document.querySelector(`input[name="${key}"]:checked`); }
+function previewOption(key) {
+  const sel = selected(key), el = document.getElementById(key + '_pv'), it = ITEM[key];
+  document.getElementById(key + '_alt').innerHTML = '';
+  if (!sel || !el) return;
+  if (sel.value === 'skip') { el.className = 'preview'; el.textContent = `You keep ${money(state.checking)} in checking for later.`; return; }
+  const price = it.options[+sel.value][1], after = round2(state.checking - price);
+  if (after < 0) {
+    el.className = 'preview no';
+    el.textContent = it.kind === 'surprise' ? `Checking only has ${money(state.checking)}. This costs ${money(price)}.` : `I want it, but I can't afford it right now. Checking has ${money(state.checking)}.`;
+  } else { el.className = 'preview'; el.textContent = `${it.kind === 'need' || it.kind === 'surprise' ? 'You can cover it.' : 'I can afford it.'} Checking after: ${money(after)}.`; }
+}
+function chooseOption(key) {
+  if (isDone(key)) return;
+  const it = ITEM[key], sel = selected(key);
+  if (!sel) return setMsg(key + '_msg', it.kind === 'need' || it.kind === 'surprise' ? 'Pick one option first.' : 'Pick an option, or choose Skip this week.', true);
+  if (sel.value === 'skip') {
+    state.actions[key] = { choice: 'Skipped this week', spent: 0, account: 'checking', after: state.checking };
+    tx(`${it.title}: skipped`, 0, CAT[it.kind], it.week, 'checking');
+    saveState(); return render(true);
+  }
+  const [label, price] = it.options[+sel.value];
+  if (price > state.checking) {
+    if (it.kind === 'surprise' && CONFIG.allowSavingsForSurprises && price <= state.savings) {
+      document.getElementById(key + '_alt').innerHTML = `<p><strong>Not enough in checking.</strong> Real life does not always follow a budget. This is one reason people keep savings: for emergencies.</p>
+        <div class="row" style="margin-top:0"><button class="btn sm harvest" type="button" data-act="fromSavings" data-key="${key}" data-i="${sel.value}">Cover ${money(price)} From Savings</button></div>`;
+      return;
+    }
+    return setMsg(key + '_msg', `That costs ${money(price)}, but you only have ${money(state.checking)} in checking. Pick a lower-priced option${it.kind === 'need' || it.kind === 'surprise' ? '' : ' or skip'}.`, true);
+  }
+  charge(key, `${it.title}: ${label}`, price, 'checking');
+  saveState(); render(true);
+}
+function fromSavings(key, i) {
+  if (isDone(key)) return;
+  const it = ITEM[key], [label, price] = it.options[+i];
+  charge(key, `${it.title}: ${label} (from savings)`, price, 'savings');
+  saveState(); render(true);
+}
+
+/* ---------- wardrobe ---------- */
+function wardrobeFound(key) {
+  const w = state.wardrobe, max = ITEM[key].maxPrice;
+  w.item = document.getElementById('wItem').value;
+  const p = round2(Number(document.getElementById('firstPrice').value));
+  if (!Number.isFinite(p) || p <= 0) return setMsg(key + '_msg', 'Enter the price you found, like 50 or 24.99.', true);
+  if (p > max) return setMsg(key + '_msg', `That is more than ${money(max)} for one item. Double-check the price you typed.`, true);
+  w.first = p; w.stage = 1; saveState(); render(true);
+}
+function wardrobeBetter(key, none) {
+  const w = state.wardrobe;
+  if (none) { w.better = ''; w.stage = 2; saveState(); return render(true); }
+  const p = round2(Number(document.getElementById('betterPrice').value));
+  if (!Number.isFinite(p) || p <= 0) return setMsg(key + '_msg', 'Enter the better price you found, or choose that you could not find one.', true);
+  if (p >= w.first) return setMsg(key + '_msg', `A better price is lower than ${money(w.first)}. Keep looking, or choose that you could not find one.`, true);
+  w.better = p; w.stage = 2; saveState(); render(true);
+}
+function wardrobeBuy(key, which) {
+  if (isDone(key)) return;
+  const w = state.wardrobe;
+  if (which === 'skip') {
+    state.actions[key] = { choice: `Skipped the ${w.item}`, spent: 0, account: 'checking', after: state.checking };
+    tx(`Wardrobe (${w.item}): skipped`, 0, 'wants', ITEM[key].week, 'checking');
+    saveState(); return render(true);
+  }
+  const price = which === 'first' ? w.first : w.better;
+  if (price > state.checking) return setMsg(key + '_msg', `That costs ${money(price)}, but you only have ${money(state.checking)} in checking.`, true);
+  charge(key, `Wardrobe: ${w.item} at the ${which} price`, price, 'checking');
+  if (w.better) state.actions[key].saved = round2(w.first - w.better);
+  saveState(); render(true);
+}
+
+function finishWeek() {
+  const w = state.currentWeek, left = requiredKeys(w).filter(k => !isDone(k)).length;
+  if (left) { setMsg('weekFinishMessage', `You have ${left} decision${left > 1 ? 's' : ''} left this week. Wants can always be skipped.`, true); document.getElementById('weekFinishMessage').focus(); return; }
+  if (w < 4) { state.currentWeek += 1; go('payday'); } else go('report');
+}
+
+/* ---------- reflection + goal ---------- */
+function saveReflection() {
+  const p = document.querySelector('input[name="proud"]:checked'), s = document.querySelector('input[name="surp"]:checked');
+  if (!p || !s) return setMsg('reflectMsg', 'Answer the first two questions. The last one is optional.', true);
+  state.reflection = { proud: p.value, surprise: s.value, differently: document.getElementById('differently').value.trim() };
+  go('goal');
+}
+function saveGoal() {
+  const g = id => document.getElementById(id).value.trim();
+  const goal = g('goal'), cost = g('goalCost'), per = g('goalPerPaycheck'), why = g('goalWhy');
+  if (!goal || !cost || !per || !why) return setMsg('goalMessage', 'Please answer all four questions.', true);
+  if (Number(cost) <= 0 || Number(per) <= 0) return setMsg('goalMessage', 'Enter amounts greater than zero.', true);
+  state.savingsGoal = { goal, cost, perPaycheck: per, why };
+  go('complete'); celebrate();
+}
+
+function askReset() { confirmingReset = true; renderFooter(); document.getElementById('resetNo')?.focus(); }
+function resetGame(keep) {
+  const name = state.playerName, pet = state.hasPet;
+  try { localStorage.removeItem(CONFIG.storageKey); } catch (e) {}
+  state = clone(DEFAULT_STATE); confirmingReset = false; shown = { savings: null, checking: null };
+  if (keep) { state.playerName = name; state.hasPet = pet; state.screen = 'letter'; }
+  render();
+}
+
+/* ---------- top of screen ---------- */
+function animateNumber(el, from, to) {
+  if (reduced() || from === null || from === to) { el.textContent = money(to); return; }
+  const t0 = performance.now();
+  const step = t => { const p = Math.min(1, (t - t0) / 650), e = 1 - Math.pow(1 - p, 3); el.textContent = money(from + (to - from) * e); if (p < 1) requestAnimationFrame(step); else el.textContent = money(to); };
+  requestAnimationFrame(step);
+}
+function flashDelta(id, d) {
+  const el = document.getElementById(id); if (!el || !d) return;
+  el.textContent = (d > 0 ? '+' : '−') + money(Math.abs(d)); el.className = 'delta ' + (d > 0 ? 'up' : 'down');
+  void el.offsetWidth; el.classList.add('show');
+}
+const MONTH = ['account', 'payday', 'card', 'week', 'report', 'reflect', 'goal', 'complete'];
+function updateChrome() {
+  document.getElementById('balancePanel').hidden = !MONTH.includes(state.screen);
+  for (const k of ['savings', 'checking']) {
+    const el = document.getElementById(k === 'savings' ? 'balSavings' : 'balChecking'), prev = shown[k];
+    animateNumber(el, prev, state[k]);
+    if (prev !== null && prev !== state[k]) flashDelta(k === 'savings' ? 'dSavings' : 'dChecking', round2(state[k] - prev));
+    shown[k] = state[k];
+  }
+  document.getElementById('balSavingsSub').textContent = state.totalSavedFromPay ? `${money(state.totalSavedFromPay)} from your own pay` : "Auntie's gift";
+  const finished = ['report', 'reflect', 'goal', 'complete'].includes(state.screen);
+  document.getElementById('balWeek').textContent = finished ? 'Done' : `${state.currentWeek} of 4`;
+  const path = document.getElementById('weekPath');
+  path.hidden = !MONTH.includes(state.screen);
+  path.innerHTML = [1, 2, 3, 4].map(w => {
+    const done = finished || w < state.currentWeek, now = !finished && w === state.currentWeek;
+    return `<li class="${done ? 'done' : now ? 'now' : ''}" ${now ? 'aria-current="step"' : ''}>${done ? '✓ ' : ''}Week ${w}${done ? '<span class="sr"> complete</span>' : ''}</li>`;
+  }).join('');
+}
+function renderFooter() {
+  const f = document.getElementById('footer');
+  const left = '<span>Your progress saves in this browser on this device. No account needed.</span>';
+  if (state.screen === 'welcome' && !state.playerName) { f.innerHTML = left; return; }
+  f.innerHTML = left + (confirmingReset
+    ? `<div class="confirm" role="group" aria-label="Confirm start over"><span>Erase this game and start over?</span>
+        <button class="btn danger sm" type="button" data-act="resetGame">Yes, start over</button>
+        <button class="btn ghost sm" id="resetNo" type="button" data-act="cancelReset">Keep playing</button></div>`
+    : `<button class="btn danger sm" type="button" data-act="askReset">Start Over</button>`);
+}
+function render(keepScroll) {
+  updateChrome();
+  const screens = { welcome: rWelcome, letter: rLetter, account: rAccount, payday: rPayday, card: rCard, week: rWeek, report: rReport, reflect: rReflect, goal: rGoal, complete: rComplete };
+  const app = document.getElementById('app'), y = window.scrollY;
+  app.innerHTML = (screens[state.screen] || rWelcome)();
+  freshFruit = 0; renderFooter();
+  if (keepScroll) window.scrollTo({ top: y, behavior: 'instant' });
+  else { app.focus({ preventScroll: true }); window.scrollTo({ top: 0, behavior: 'instant' }); }
+}
+
+/* ---------- savings tree ---------- */
+const goldCount = () => Math.floor(state.totalInterest / 5);
+function tree() {
+  const red = Math.round(CONFIG.gift / 100), orange = Math.round(state.totalSavedFromPay / SAVE), gold = goldCount();
+  const spots = [[60,52],[100,40],[140,52],[78,78],[122,78],[46,92],[154,92],[100,66],[64,112],[136,112],[88,100],[112,100],[100,124],[40,72],[160,72],[100,90],[76,126],[124,126],[52,128],[148,128]];
+  const fruits = [...Array(red).fill('var(--apple)'), ...Array(orange).fill('var(--harvest)'), ...Array(gold).fill('var(--gold)')];
+  const n = fruits.length;
+  const svgFruit = fruits.slice(0, spots.length).map((c, i) => {
+    const [x, y] = spots[i], isNew = i >= n - freshFruit;
+    return `<g class="fruit ${isNew ? 'new' : ''}" style="animation-delay:${isNew ? (i - (n - freshFruit)) * .15 : 0}s"><circle cx="${x}" cy="${y}" r="8" fill="${c}"/><path d="M${x} ${y - 8} q2 -4 5 -4" stroke="var(--bark)" stroke-width="1.5" fill="none"/></g>`;
+  }).join('');
+  return `<div class="orchard">
+    <svg viewBox="0 0 200 200" role="img" aria-label="Savings tree with ${red} fruit from Auntie's gift, ${orange} from paying yourself first, and ${gold} from interest">
+      <ellipse cx="100" cy="188" rx="70" ry="8" fill="var(--leaf-soft)"/>
+      <path d="M92 188 C94 160 92 146 96 132 L104 132 C108 146 106 160 108 188 Z" fill="var(--bark)"/>
+      <path d="M98 140 C88 130 80 128 70 130 M102 138 C112 128 120 126 130 128" stroke="var(--bark)" stroke-width="4" fill="none" stroke-linecap="round"/>
+      <circle cx="100" cy="80" r="66" fill="var(--forest)" opacity=".9"/><circle cx="56" cy="96" r="38" fill="var(--forest)"/>
+      <circle cx="144" cy="96" r="38" fill="var(--forest)"/><circle cx="100" cy="112" r="34" fill="var(--forest)"/>
+      ${svgFruit}
+    </svg>
+    <div class="fruit-key">
+      <strong style="color:var(--ink)">Your savings tree</strong>
+      <span><i style="background:var(--apple)"></i>Red: ${red} × $100 from Auntie</span>
+      <span><i style="background:var(--harvest)"></i>Orange: ${orange} × ${money(SAVE)} you paid yourself</span>
+      <span><i style="background:var(--gold)"></i>Gold: ${gold} × $5 your money earned</span>
+      ${state.fromSavings ? `<span>Used for surprises: −${money(state.fromSavings)}</span>` : ''}
+    </div>
+  </div>`;
+}
+const mantra = () => `<div class="mantra"><b>I want it.</b><b>I need it.</b><b>I can afford it.</b><span>Those are three different things.</span></div>`;
+
+/* ---------- screens ---------- */
+function rWelcome() {
+  const pet = state.hasPet;
+  return `
+    <div class="step">One month · Four weeks · Your decisions</div>
+    <h2>Welcome to ${CONFIG.gameTitle}!</h2>
+    <p class="lead"><em>${CONFIG.tagline}</em></p>
+    <p>For the next four weeks you will earn a paycheck, run your own savings and checking accounts, use a debit card, and decide what to do with your money.</p>
+    <p class="muted small">No real money is involved. A supplemental activity for ${CONFIG.chapter}, from <em>${CONFIG.book}</em>.</p>
+    <label class="f" for="playerName">What is your first name?</label>
+    <input id="playerName" type="text" maxlength="40" autocomplete="given-name" value="${esc(state.playerName)}">
+    <fieldset>
+      <legend>Does your story include a pet?</legend>
+      <div class="tiles">
+        <label class="tile"><input type="radio" name="pet" value="yes" ${pet === true ? 'checked' : ''}><span><span class="lab">Yes, I have a pet</span></span></label>
+        <label class="tile"><input type="radio" name="pet" value="no" ${pet === false ? 'checked' : ''}><span><span class="lab">No pet</span></span></label>
+      </div>
+    </fieldset>
+    <p class="muted small" style="margin-top:8px">With a pet, pet food becomes one of your weekly responsibilities.</p>
+    <p id="welcomeError" class="msg" aria-live="assertive"></p>
+    <div class="row"><button class="btn big" type="button" data-act="submitWelcome">START MY CHALLENGE</button></div>`;
+}
+function rLetter() {
+  return `
+    <div class="step">You have mail</div>
+    <h2>A Gift From Auntie</h2>
+    <div class="letter">
+      <p><strong>Dear ${esc(state.playerName)},</strong></p>
+      <p>I'm giving you a special gift of <strong>$500</strong> to help you begin thinking about your future.</p>
+      <p>But I'm giving you something else with it—a challenge.</p>
+      <p>Learn how to save. Learn how to spend wisely. Learn the difference between something you want and something you truly need. And before you spend your money, learn to think about what that money could become.</p>
+      <p>You don't have to have a lot of money to begin making good decisions. You just have to learn how to manage what you have.</p>
+      <p>Use this gift wisely. Let it grow. And remember—sometimes the choices you make with a little money prepare you for the choices you'll make when you have a lot.</p>
+      <p><strong>Love,<br>Auntie</strong></p>
+    </div>
+    <div class="gift"><span>YOUR SPECIAL GIFT</span><span class="amt">${money(CONFIG.gift)}</span></div>
+    <div class="row"><button class="btn big harvest" type="button" data-act="begin">BEGIN</button></div>`;
+}
+function rAccount() {
+  return `
+    <div class="step">Your accounts are open</div>
+    <h2>Savings Account: ${money(state.savings)}<br>Checking Account: ${money(state.checking)}</h2>
+    <p>Auntie's gift went into your <strong>savings account</strong>. Savings is money you set aside for your future. It stays separate from your spending money.</p>
+    <p>Your <strong>checking account</strong> is empty for now. That is where your paychecks will go, and it is the money you spend from.</p>
+    ${tree()}
+    <p class="big-line">Now it is time to earn your own money.</p>
+    <div class="row"><button class="btn big" type="button" data-act="toPayday">Go to My First Payday</button></div>`;
+}
+function rPayday() {
+  const w = state.currentWeek, s = stageOf(w), carry = state.carry[w] ?? state.checking, log = state.interestLog[w];
+  const ord = ['', 'First', 'Second', 'Third', 'Fourth'][w];
+  const stg = (n, title, body) => `<div class="stage ${s >= n ? 'done' : ''} ${s < n - 1 ? 'locked' : ''}"><h3><span class="num">${s >= n ? '✓' : n}</span>${title}</h3>${s >= n - 1 ? body : '<p class="muted small">Coming up next.</p>'}</div>`;
+  return `
+    <div class="step">Week ${w} of 4 · Payday</div>
+    <h2>Your ${ord} Paycheck</h2>
+    <p>You work a part-time job: <strong>${CONFIG.hoursPerWeek} hours</strong> a week at <strong>${money(CONFIG.hourlyPay)} an hour</strong>.</p>
+    <div class="stub" aria-label="Pay stub for week ${w}">
+      <div class="hd"><span>Pay stub · Week ${w}</span><span>Employee: ${esc(state.playerName)}</span></div>
+      <div class="r"><span>Hours worked</span><span>${CONFIG.hoursPerWeek}</span></div>
+      <div class="r"><span>Hourly pay</span><span>${money(CONFIG.hourlyPay)}</span></div>
+      <div class="r"><span>Weekly pay (${CONFIG.hoursPerWeek} × ${money(CONFIG.hourlyPay)})</span><span>${money(PAY)}</span></div>
+      <div class="r tot"><span>Direct deposit</span><span>${money(PAY)}</span></div>
+      <div class="fine">Real paychecks usually have taxes taken out. In this game you deposit the full ${money(PAY)} so the math is easy to follow.</div>
+    </div>
+    ${stg(1, 'Direct deposit', s === 0
+      ? `<p>Your pay goes straight into checking. That is called <strong>direct deposit</strong>.</p><div class="row"><button class="btn" type="button" data-act="deposit">Deposit My ${money(PAY)}</button></div>`
+      : `<div class="ledger">
+          <div class="line"><span>${w === 1 ? 'Checking before payday' : 'Left in checking from last week'}</span><strong>${money(carry)}</strong></div>
+          <div class="line plus"><span>Weekly direct deposit</span><strong>+${money(PAY)}</strong></div>
+          <div class="line total"><span>Checking now</span><strong>${money(carry + PAY)}</strong></div></div>
+         ${w > 1 ? `<p>${carry > 0 ? `You did not start over at ${money(PAY)}. The ${money(carry)} you did not spend carried forward. <strong>You don't have to spend everything simply because you have it.</strong>` : `You used all of last week's checking, so this week starts at ${money(PAY)}.`}</p>` : ''}`)}
+    ${stg(2, 'Pay yourself first', s === 1
+      ? `<p class="big-line" style="margin:0">PAY YOURSELF FIRST.</p>
+         <p>Before you spend anything, you save a part of what you earned. Doing this every payday builds a habit that can help you for the rest of your life.</p>
+         <p>${money(PAY)} × ${CONFIG.payYourselfFirstPercent}% = <strong>${money(SAVE)}</strong> moves from checking into savings.</p>
+         <div class="row"><button class="btn" type="button" data-act="payYourself">Confirm: Move ${money(SAVE)} to Savings</button></div>`
+      : s > 1 ? `<div class="split"><div><span>Savings</span><strong>${money(log ? log.before : state.savings)}</strong></div><div><span>Checking</span><strong>${money(carry + PAY - SAVE)}</strong></div></div>
+         <p>${w === 1 ? `Auntie's ${money(CONFIG.gift)} stays in savings, and your ${money(SAVE)} is added to it.` : `Your own savings contributions now total <strong>${money(SAVE * w)}</strong>, on top of Auntie's ${money(CONFIG.gift)}.`}</p>` : '')}
+    ${stg(3, 'Your money can make money', s === 2
+      ? `<p>Something happens to money that sits in savings. See what your savings did this week.</p><div class="row"><button class="btn harvest" type="button" data-act="addInterest">See What My Savings Did</button></div>`
+      : s > 2 ? `
+        <p class="big-line" style="margin:0">YOUR MONEY CAN MAKE MONEY.</p>
+        <div class="ledger">
+          <div class="line"><span>Savings balance</span><strong>${money(log.before)}</strong></div>
+          <div class="line plus"><span>Interest earned</span><strong>+${money(log.interest)}</strong></div>
+          <div class="line total"><span>New savings balance</span><strong>${money(log.after)}</strong></div></div>
+        <p class="big-line">Did you notice something? You didn't work for that extra money. Your money did.</p>
+        <p>That is called <strong>interest</strong>.${w > 1 ? ` This week your savings also earned interest on the interest from earlier weeks. Earning interest on both your saved money and your past interest is called <strong>compound interest</strong>.` : ''}</p>
+        ${w === 4 ? `<div class="note gold"><p><strong>Time is one of your biggest financial advantages.</strong> The earlier you start saving, the longer your money has to grow.</p></div>` : ''}
+        ${tree()}
+        <p class="muted small">${CONFIG.interestNote}</p>
+        <div class="row"><button class="btn big" type="button" data-act="afterPayday">${w === 1 ? 'Get My Debit Card' : `Make My Week ${w} Choices`}</button></div>` : '')}`;
+}
+function rCard() {
+  return `
+    <div class="step">Week 1 · Something new</div>
+    <h2>Here Is Your Virtual Debit Card</h2>
+    <div class="debit reveal" role="img" aria-label="Virtual debit card for ${esc(state.playerName)}, linked to checking only">
+      <div class="top"><span>THE ORCHARD</span><span>DEBIT</span></div>
+      <div class="chip"></div>
+      <div class="num">•••• •••• •••• 2026</div>
+      <div><div class="holder">${esc(state.playerName)}</div><div class="fine">Linked to checking only</div></div>
+    </div>
+    <p>Your debit card is linked <strong>only to your checking account</strong>, not your savings. Every time you use it, the money leaves checking right away. Watch the balance at the top of the screen.</p>
+    <div class="split"><div><span>Savings · protected</span><strong>${money(state.savings)}</strong></div><div><span>Checking · spendable</span><strong>${money(state.checking)}</strong></div></div>
+    <p style="margin-top:14px">Before every purchase, ask yourself the big question:</p>
+    ${mantra()}
+    <div class="row"><button class="btn big" type="button" data-act="toWeek">Start My Week 1 Choices</button></div>`;
+}
+function rWeek() {
+  const w = state.currentWeek, left = requiredKeys(w).filter(k => !isDone(k)).length;
+  return `
+    <div class="step">Week ${w} of 4 · Spending decisions</div>
+    <h2>${esc(state.playerName)}, Make Your Week ${w} Choices</h2>
+    <p>${CONFIG.weeks[w - 1].intro}</p>
+    <div class="cardstrip"><span>Debit card · ${esc(state.playerName)}</span><b>${money(state.checking)} available</b></div>
+    ${mantra()}
+    <div class="choices">${weekItems(w).map(itemCard).join('')}</div>
+    <p id="weekFinishMessage" class="msg ${left ? '' : 'ok'}" tabindex="-1" aria-live="assertive">${left ? '' : `Every decision for Week ${w} is made. ${money(state.checking)} stays in checking.`}</p>
+    <p class="muted small" style="margin-top:10px">Prices in this game are examples.</p>
+    <div class="row"><button class="btn big" type="button" data-act="finishWeek">${w < 4 ? `Finish Week ${w} and Go to Payday` : 'Finish Week 4 and See My Month'}</button></div>`;
+}
+function receipt(a) {
+  return `<div class="receipt"><div class="r"><span>${a.account === 'savings' ? 'Paid from savings' : 'Debit card'}</span><span>${a.spent ? '−' + money(a.spent) : '$0.00'}</span></div><div class="r"><span>${a.account === 'savings' ? 'Savings' : 'Checking'} after</span><span>${money(a.after)}</span></div></div>`;
+}
+function sortItem(key, v) { state.sorted[key] = v; saveState(); render(true); document.querySelector(`[data-pv="${key}"], #wItem, [data-key="${key}"]`)?.focus({ preventScroll: true }); }
+function youSaid(it) {
+  const v = state.sorted[it.id];
+  return v ? `<span class="tag ${v === 'need' ? 'need' : 'want'}">You said: ${v === 'need' ? 'Need' : 'Want'}</span>` : '';
+}
+function afterNote(it, a) {
+  const v = state.sorted[it.id], nw = nwOf(it);
+  if (!v) return '';
+  const skipped = !a.spent, prices = (it.options || []).map(o => o[1]);
+  const head = nw === 'either' ? `You said ${aOr(v)}. This one could go either way.`
+    : v === nw ? `You said ${aOr(v)}. Most people would agree.`
+    : `You said ${aOr(v)}. Many people would call it ${aOr(nw)}.`;
+  let did;
+  if (a.account === 'savings') did = 'You covered it from savings. Handling surprises like this is one of the things savings is for.';
+  else if (skipped && v === 'want') did = "You kept your money. Having it doesn't mean you have to spend it.";
+  else if (skipped) did = 'You called it a need but skipped it this week. Sometimes a need can wait.';
+  else if (v === 'want') did = "You called it a want and bought it. That's okay: a want you can afford is a real choice.";
+  else if (prices.length && a.spent > Math.min(...prices)) did = 'You met the need with a higher-priced option. The extra part is a want inside a need, and that is your call.';
+  else did = 'You took care of the need and kept the cost low.';
+  return `<div class="note sortnote"><p><strong>${head}</strong> ${did}</p>${it.why ? `<p class="small">${it.why}</p>` : ''}</div>`;
+}
+function askSort(it) {
+  return `<div class="nwask" role="group" aria-label="Is ${esc(it.title)} a need or a want?">
+      <p><strong>Before you choose: is this a need or a want?</strong></p>
+      <div class="row" style="margin-top:0">
+        <button class="btn sm ghost" type="button" data-act="sort" data-key="${it.id}" data-v="need">It's a need</button>
+        <button class="btn sm ghost" type="button" data-act="sort" data-key="${it.id}" data-v="want">It's a want</button>
+      </div>
+    </div>`;
+}
+function itemCard(it) {
+  const key = it.id, a = state.actions[key];
+  if (it.kind === 'info') return `<div class="choice"><span class="tag info">This week</span><h3>${it.title}</h3><p>${it.text}</p></div>`;
+  if (a) return `<div class="choice done">${youSaid(it)}<h3>${it.title}</h3><p class="msg ok">✓ ${esc(a.choice)}</p>${a.saved ? `<p><strong>Comparing saved you ${money(a.saved)}.</strong></p>` : ''}${receipt(a)}${afterNote(it, a)}</div>`;
+  if (!state.sorted[key]) {
+    const show = it.kind === 'wardrobe' ? `You'd like to add one item to your wardrobe.` : it.text;
+    return `<div class="choice ${it.kind === 'surprise' ? 'surprise' : ''}"><h3>${it.kind === 'surprise' ? 'Surprise! ' : ''}${it.kind === 'wardrobe' ? 'Wardrobe' : it.title}</h3><p>${show}</p>${askSort(it)}</div>`;
+  }
+  if (it.kind === 'wardrobe') return wardrobeCard(it);
+  const canSkip = it.kind === 'want' || it.kind === 'activity';
+  const tiles = it.options.map(([l, p], i) => `<label class="tile"><input type="radio" name="${key}" value="${i}" data-pv="${key}"><span><span class="lab">${l}</span><b>${money(p)}</b></span></label>`).join('')
+    + (canSkip ? `<label class="tile skip"><input type="radio" name="${key}" value="skip" data-pv="${key}"><span><span class="lab">SKIP THIS WEEK</span><b>$0</b></span></label>` : '');
+  const btn = it.kind === 'need' ? 'Pay With My Debit Card' : it.kind === 'surprise' ? 'Handle It' : 'Confirm My Choice';
+  return `
+    <div class="choice ${it.kind === 'surprise' ? 'surprise' : ''}">
+      ${youSaid(it)}
+      <h3>${it.kind === 'surprise' ? 'Surprise! ' : ''}${it.title}</h3>
+      <p>${it.text}</p>
+      <fieldset><legend class="sr">${it.title} options</legend><div class="tiles one">${tiles}</div></fieldset>
+      <div class="preview" id="${key}_pv" aria-live="polite"></div>
+      <div class="alt" id="${key}_alt" aria-live="polite"></div>
+      <button class="btn sm" type="button" data-act="choose" data-key="${key}">${btn}</button>
+      <p id="${key}_msg" class="msg" aria-live="assertive"></p>
+    </div>`;
+}
+function wardrobeCard(it) {
+  const key = it.id, w = state.wardrobe;
+  let body;
+  if (w.stage === 0) {
+    body = `
+      <p><strong>You'd like to add one item to your wardrobe. Go shopping and see what you can find.</strong></p>
+      <p>Search online in another tab. Do not buy anything for real.</p>
+      <label class="f" for="wItem">What are you shopping for?</label>
+      <select id="wItem">${it.items.map(o => `<option ${w.item === o ? 'selected' : ''}>${o}</option>`).join('')}</select>
+      <label class="f" for="firstPrice">Price you found ($)</label>
+      <input id="firstPrice" type="number" min="0.01" step="0.01" inputmode="decimal" placeholder="Example: 50.00" value="${esc(w.first)}">
+      <button class="btn sm" type="button" data-act="wFound" data-key="${key}">I Found One</button>`;
+  } else if (w.stage === 1) {
+    body = `
+      <p>You found a ${esc(w.item)} for <span class="cost">${money(w.first)}</span>.</p>
+      <p class="big-line" style="font-size:1.2rem;margin:0">Can you find a better price?</p>
+      <p>Check another store or website for something similar.</p>
+      <label class="f" for="betterPrice">Better price you found ($)</label>
+      <input id="betterPrice" type="number" min="0.01" step="0.01" inputmode="decimal" placeholder="Example: 15.00">
+      <div class="row" style="margin-top:6px">
+        <button class="btn sm" type="button" data-act="wBetter" data-key="${key}">I Found a Better Price</button>
+        <button class="btn sm ghost" type="button" data-act="wNone" data-key="${key}">I Couldn't Find One</button>
+      </div>`;
+  } else {
+    const opt = (which, price, label) => {
+      const after = round2(state.checking - price);
+      return `<div class="preview opt ${after < 0 ? 'no' : ''}"><span>${label}: <span class="cost">${money(price)}</span><br><small>${after < 0 ? `I can't afford it. Checking has ${money(state.checking)}.` : `Checking after: ${money(after)}`}</small></span>
+        ${after < 0 ? '' : `<button class="btn sm" type="button" data-act="wBuy" data-key="${key}" data-which="${which}">Confirm: Buy for ${money(price)}</button>`}</div>`;
+    };
+    body = `
+      <p>Here is what each choice does to the rest of your budget.</p>
+      ${opt('first', w.first, `First ${esc(w.item)}`)}
+      ${w.better ? opt('better', w.better, `Better-price ${esc(w.item)}`) : ''}
+      ${w.better ? `<p class="msg ok">Comparing found you ${money(w.first - w.better)}.</p>` : ''}
+      <button class="btn sm ghost" type="button" data-act="wBuy" data-key="${key}" data-which="skip">Skip This Purchase</button>
+      <p class="muted small">COMPARE BEFORE YOU SPEND. You can still buy at the first price; just know what it does to your budget.</p>`;
+  }
+  return `<div class="choice">${youSaid(it)}<h3>Wardrobe: Bargain Shopping</h3>${body}<p id="${key}_msg" class="msg" aria-live="assertive"></p></div>`;
+}
+function rReport() {
+  const total = round2(state.savings + state.checking), earned = state.totalEarned || 1, sp = state.spent;
+  const unexpChecking = round2(sp.unexpected - state.fromSavings);
+  const segs = [
+    ['Put into savings', state.totalSavedFromPay, 'var(--harvest)'], ['Needs', sp.needs, 'var(--forest)'],
+    ['Wants', sp.wants, 'var(--apple)'], ['Activities', sp.activities, 'var(--gold)'],
+    ['Surprises', unexpChecking, 'var(--bark)'], ['Still in checking', state.checking, 'var(--left)']
+  ];
+  return `
+    <div class="step">End of the month</div>
+    <h2>MY MONTH — MY MONEY SNAPSHOT</h2>
+    <p>${esc(state.playerName)}, you lived four weeks of earning, saving, spending, and choosing. Here is what your choices added up to.</p>
+    <h3>Where your ${money(state.totalEarned)} in pay went</h3>
+    <div class="bar" role="img" aria-label="${segs.map(s => s[0] + ' ' + money(s[1])).join(', ')}">${segs.map(s => `<span style="width:${Math.max(0, s[1] / earned * 100)}%;background:${s[2]}"></span>`).join('')}</div>
+    <div class="legend">${segs.map(s => `<span><i style="background:${s[2]}"></i>${s[0]}: ${money(s[1])}</span>`).join('')}</div>
+    <div class="ledger" style="margin-top:20px">
+      <div class="line"><span>Money I Earned</span><strong>${money(state.totalEarned)}</strong></div>
+      <div class="line"><span>Money I Put Into Savings</span><strong>${money(state.totalSavedFromPay)}</strong></div>
+      <div class="line"><span>Money I Spent on Needs</span><strong>${money(sp.needs)}</strong></div>
+      <div class="line"><span>Money I Spent on Wants</span><strong>${money(sp.wants)}</strong></div>
+      <div class="line"><span>Money I Spent on Activities</span><strong>${money(sp.activities)}</strong></div>
+      <div class="line"><span>Money I Spent on Unexpected Expenses</span><strong>${money(sp.unexpected)}</strong></div>
+      <div class="line"><span>Money Remaining in Checking</span><strong>${money(state.checking)}</strong></div>
+      <div class="line"><span>Auntie's Original Gift</span><strong>${money(CONFIG.gift)}</strong></div>
+      <div class="line plus"><span>Interest Earned</span><strong>+${money(state.totalInterest)}</strong></div>
+      ${state.fromSavings ? `<div class="line minus"><span>Taken From Savings for a Surprise</span><strong>−${money(state.fromSavings)}</strong></div>` : ''}
+      <div class="line"><span>Total Savings</span><strong>${money(state.savings)}</strong></div>
+      <div class="line total"><span>TOTAL MONEY YOU HAVE TODAY</span><strong>${money(total)}</strong></div>
+    </div>
+    ${tree()}
+    <div class="note"><p>Your savings started at ${money(CONFIG.gift)}. You added ${money(state.totalSavedFromPay)} of your own pay, and your money earned ${money(state.totalInterest)} without you working for it. Whatever you did not spend is still yours.</p></div>
+    ${nwRecap()}
+    <details><summary>Show every transaction</summary>
+      <div class="scroll"><table><thead><tr><th>When</th><th>Transaction</th><th>Account</th><th style="text-align:right">Amount</th></tr></thead><tbody>
+      ${state.transactions.map(t => `<tr><td>${t.week === 0 ? 'Start' : 'Week ' + t.week}</td><td>${esc(t.label)}</td><td>${esc(t.account)}</td><td class="num">${t.amount < 0 ? '−' + money(-t.amount) : money(t.amount)}</td></tr>`).join('')}
+      </tbody></table></div></details>
+    <div class="row"><button class="btn big" type="button" data-act="toReflect">Look Back on My Month</button></div>`;
+}
+function nwRecap() {
+  const its = Object.keys(state.sorted).map(k => ITEM[k]).filter(Boolean);
+  if (!its.length) return '';
+  const needs = its.filter(it => state.sorted[it.id] === 'need'), wants = its.filter(it => state.sorted[it.id] === 'want');
+  const clear = its.filter(it => nwOf(it) !== 'either'), agree = clear.filter(it => state.sorted[it.id] === nwOf(it)).length;
+  const names = list => [...new Set(list.map(it => it.title))].join(', ') || 'none';
+  return `<div class="note gold">
+    <p><strong>Need or want? How you sorted your month</strong></p>
+    <p><strong>You called these needs:</strong> ${esc(names(needs))}</p>
+    <p><strong>You called these wants:</strong> ${esc(names(wants))}</p>
+    <p>On ${agree} of ${clear.length} decisions, you sorted things the way most people would. The rest are worth talking about: a need for one person can be a want for another.</p>
+  </div>`;
+}
+function rReflect() {
+  const r = state.reflection;
+  const tiles = (name, list, cur) => `<div class="tiles">${list.map(o => `<label class="tile"><input type="radio" name="${name}" value="${esc(o)}" ${cur === o ? 'checked' : ''}><span><span class="lab">${esc(o)}</span></span></label>`).join('')}</div>`;
+  return `
+    <div class="step">Reflection</div>
+    <h2>Looking Back on Your Month</h2>
+    <p>There is no wrong answer. Whether you bought the ${esc(state.wardrobe.item || 'wardrobe item')}, got your lashes done, went to the movies, or skipped all three, what matters is that you thought it through.</p>
+    <fieldset><legend>Which decision are you proudest of?</legend>${tiles('proud', CONFIG.proudOptions, r.proud)}</fieldset>
+    <fieldset><legend>What surprised you most?</legend>${tiles('surp', CONFIG.surpriseOptions, r.surprise)}</fieldset>
+    <label class="f" for="differently">If you played again, what would you do differently? (optional)</label>
+    <textarea id="differently">${esc(r.differently)}</textarea>
+    <p id="reflectMsg" class="msg" aria-live="assertive"></p>
+    <p class="big-line" style="margin-top:18px">You saved ${money(state.totalSavedFromPay)} of your own money. But what are you saving <em>for</em>?</p>
+    <div class="row"><button class="btn big" type="button" data-act="saveReflection">Set My Savings Goal</button></div>`;
+}
+function rGoal() {
+  const g = state.savingsGoal;
+  return `
+    <div class="step">My savings goal</div>
+    <h2>What Are You Growing Your Savings For?</h2>
+    <p>Saving means more when your money has a purpose. Pick an idea or write your own.</p>
+    <label class="f" for="goal">My savings goal</label>
+    <input id="goal" type="text" maxlength="120" value="${esc(g.goal)}" placeholder="Example: a laptop for college">
+    <div class="chips">${CONFIG.goalIdeas.map((t, i) => `<button class="chip-btn" type="button" data-act="pickGoal" data-i="${i}">${esc(t)}</button>`).join('')}</div>
+    <label class="f" for="goalCost">How much will your goal cost? ($)</label>
+    <input id="goalCost" type="number" min="1" step="0.01" inputmode="decimal" value="${esc(g.cost)}">
+    <label class="f" for="goalPerPaycheck">How much would you like to save from each paycheck? ($)</label>
+    <input id="goalPerPaycheck" type="number" min="1" step="0.01" inputmode="decimal" value="${esc(g.perPaycheck)}">
+    <label class="f" for="goalWhy">Why is this goal important to you?</label>
+    <textarea id="goalWhy">${esc(g.why)}</textarea>
+    <p id="goalMessage" class="msg" aria-live="assertive"></p>
+    <div class="row"><button class="btn big" type="button" data-act="saveGoal">Save My Goal</button></div>`;
+}
+function rComplete() {
+  const g = state.savingsGoal, r = state.reflection, per = Number(g.perPaycheck), cost = Number(g.cost);
+  const weeks = per > 0 && cost > 0 ? Math.ceil(cost / per) : 0;
+  return `
+    <div class="step">Challenge complete</div>
+    <h2>You Did It, ${esc(state.playerName)}!</h2>
+    <p class="lead">You earned a paycheck, paid yourself first, watched your money grow, used a debit card, compared prices, handled surprises, and made your own choices.</p>
+    <div class="ledger">
+      <div class="line"><span>I'm growing my savings for</span><strong style="font-family:var(--body);white-space:normal;text-align:right">${esc(g.goal)}</strong></div>
+      <div class="line"><span>My goal will cost</span><strong>${money(cost)}</strong></div>
+      <div class="line"><span>I'll save from each paycheck</span><strong>${money(per)}</strong></div>
+      ${weeks ? `<div class="line total"><span>Weekly paychecks to reach my goal</span><strong>${weeks}</strong></div>` : ''}
+    </div>
+    <div class="note"><p><strong>Why it matters to me:</strong> ${esc(g.why)}</p></div>
+    <div class="note gold"><p><strong>I'm proudest of:</strong> ${esc(r.proud)}<br><strong>What surprised me:</strong> ${esc(r.surprise)}${r.differently ? `<br><strong>Next time I would:</strong> ${esc(r.differently)}` : ''}</p></div>
+    <h3 style="margin-top:22px">The lessons you leave with</h3>
+    <ul class="truths">${CONFIG.lessons.map(l => `<li>${l}</li>`).join('')}<li class="star">${CONFIG.bigLesson}</li></ul>
+    <div class="row"><button class="btn big harvest" type="button" data-act="playAgain">Play Again With Different Choices</button></div>
+    <h3 style="margin-top:28px">Keep growing with The Orchard</h3>
+    <p class="muted">This challenge goes with ${CONFIG.chapter}, in <em>${CONFIG.book}</em> by ${CONFIG.author}.</p>
+    <div class="row">${CONFIG.links.map((l, i) => `<a class="btn ${i ? 'ghost' : ''}" href="${esc(l.url)}" target="_blank" rel="noopener">${esc(l.label)}</a>`).join('')}</div>`;
+}
+
+/* ---------- celebration ---------- */
+function celebrate() {
+  if (reduced()) return;
+  const c = document.getElementById('leaves'), ctx = c.getContext('2d'), dpr = window.devicePixelRatio || 1;
+  c.width = innerWidth * dpr; c.height = innerHeight * dpr; ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  const cs = getComputedStyle(document.documentElement);
+  const cols = ['--forest', '--harvest', '--gold', '--apple'].map(v => cs.getPropertyValue(v).trim());
+  const bits = Array.from({ length: 70 }, () => ({ x: Math.random() * innerWidth, y: -20 - Math.random() * innerHeight * .6, r: 5 + Math.random() * 6, vy: 1.2 + Math.random() * 2, vx: -.6 + Math.random() * 1.2, a: Math.random() * 6, va: -.05 + Math.random() * .1, c: cols[Math.floor(Math.random() * cols.length)], leaf: Math.random() < .55 }));
+  const t0 = performance.now();
+  const frame = t => {
+    ctx.clearRect(0, 0, innerWidth, innerHeight);
+    bits.forEach(b => { b.y += b.vy; b.x += b.vx + Math.sin((t + b.r * 100) / 500) * .6; b.a += b.va;
+      ctx.save(); ctx.translate(b.x, b.y); ctx.rotate(b.a); ctx.fillStyle = b.c; ctx.beginPath();
+      if (b.leaf) ctx.ellipse(0, 0, b.r, b.r / 2.2, 0, 0, Math.PI * 2); else ctx.arc(0, 0, b.r * .7, 0, Math.PI * 2);
+      ctx.fill(); ctx.restore(); });
+    if (t - t0 < 4500) requestAnimationFrame(frame); else ctx.clearRect(0, 0, innerWidth, innerHeight);
+  };
+  requestAnimationFrame(frame);
+}
+
+/* ---------- events ---------- */
+const ACTIONS = {
+  submitWelcome, begin, deposit, payYourself, addInterest, afterPayday, finishWeek, saveReflection, saveGoal, askReset,
+  toPayday: () => go('payday'), toWeek: () => go('week'), toReflect: () => go('reflect'),
+  choose: d => chooseOption(d.key), sort: d => sortItem(d.key, d.v), fromSavings: d => fromSavings(d.key, d.i),
+  wFound: d => wardrobeFound(d.key), wBetter: d => wardrobeBetter(d.key, false), wNone: d => wardrobeBetter(d.key, true), wBuy: d => wardrobeBuy(d.key, d.which),
+  pickGoal: d => { const el = document.getElementById('goal'); el.value = CONFIG.goalIdeas[+d.i]; el.focus(); },
+  resetGame: () => resetGame(false), cancelReset: () => { confirmingReset = false; renderFooter(); }, playAgain: () => resetGame(true)
+};
+document.addEventListener('click', e => {
+  const b = e.target.closest('[data-act]'); if (!b) return;
+  const fn = ACTIONS[b.dataset.act]; if (fn) fn(b.dataset);
+});
+document.addEventListener('change', e => {
+  const t = e.target;
+  if (t.name === 'pet') setPet(t.value === 'yes');
+  if (t.dataset && t.dataset.pv) previewOption(t.dataset.pv);
+});
+document.addEventListener('keydown', e => { if (e.key === 'Enter' && e.target.id === 'playerName') submitWelcome(); });
+
+/* ---------- boot ---------- */
+function start(data) {
+  state = data && data.state ? Object.assign(clone(DEFAULT_STATE), data.state) : loadState();
+  window.claude?.hot?.snapshot?.(() => ({ state }));
+  render();
+}
+window.claude?.hot?.ready ? window.claude.hot.ready(start) : start(window.claude?.hot?.data ?? {});
+}
+</script>
+</body>
+</html>
